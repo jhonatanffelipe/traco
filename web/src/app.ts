@@ -3,8 +3,7 @@ import 'monaco-editor/esm/vs/editor/editor.all.js';
 import 'monaco-editor/esm/vs/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess.js';
 import 'monaco-editor/esm/vs/editor/standalone/browser/quickAccess/standaloneGotoSymbolQuickAccess.js';
 import 'monaco-editor/esm/vs/editor/standalone/browser/referenceSearch/standaloneReferenceSearch.js';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { Nota } from './nota';
 import { diffArrays } from 'diff';
 import { monaco, prepararLinguagens, opcoesTs, bibliotecas, aplicarCores, linguaDe, nomeLingua } from './linguagens';
 import { temas, pintar, Tema } from './temas';
@@ -150,7 +149,7 @@ async function gravarUm(c: string, forcar = false) {
     await recarregar(c, a);
   }
 }
-async function salvarTudo() { await Promise.all([...abertos.keys()].map(salvar)); }
+async function salvarTudo() { folha?.nota.terminar(); await Promise.all([...abertos.keys()].map(salvar)); }
 
 async function recarregar(c: string, a: Aberto) {
   const s = await pedir('ler', cheio(c)), p = s.split('\0', 3);
@@ -166,6 +165,7 @@ async function recarregar(c: string, a: Aberto) {
   }
   a.salvo = a.modelo.getAlternativeVersionId();
   if (fontes.has(c)) fontes.set(c, texto);
+  if (folha?.caminho === c) folha.nota.desenhar();
   lerGit(c, a);
 }
 
@@ -174,6 +174,7 @@ let acordando = false;
 async function acordar() {
   if (!raiz || acordando) return;
   acordando = true;
+  folha?.nota.terminar();
   try {
     const l = [...abertos.entries()];
     const d = partes(await pedir('datas', ...l.map(x => cheio(x[0]))));
@@ -203,7 +204,7 @@ async function abrir(c: string, previa = true) {
     if (/\.(png|jpe?g|gif|webp|ico|bmp|avif)$/i.test(c)) return mostrar(abaDe('i:' + c, () => ({ id: 'i:' + c, tipo: 'imagem', caminho: c, titulo: ultimoNome(c), previa })));
     const r = await carregar(c);
     if (typeof r === 'string') return mostrar(abaDe('o:' + c, () => ({ id: 'o:' + c, tipo: 'outro', caminho: c, titulo: ultimoNome(c), previa, motivo: r })));
-    if (linguaDe(c) === 'markdown' && !editando && !abas.some(x => x.id === c)) return mostrar(abaDe('n:' + c, () => ({ id: 'n:' + c, tipo: 'nota', caminho: c, titulo: ultimoNome(c), previa })));
+    if (linguaDe(c) === 'markdown' && !abas.some(x => x.id === c)) return mostrar(abaDe('n:' + c, () => ({ id: 'n:' + c, tipo: 'nota', caminho: c, titulo: ultimoNome(c), previa })));
     mostrar(abaDe(c, () => ({ id: c, tipo: 'texto', caminho: c, titulo: ultimoNome(c), previa })));
   } catch (e) { falhou(e); }
 }
@@ -240,11 +241,13 @@ function espiarBiblioteca(r: monaco.Uri, onde: any) {
 function guardarVista() {
   if (atual?.tipo === 'texto') atual.rolagem = ed.saveViewState();
   if (atual?.tipo === 'diff') atual.rolagem = dif.saveViewState();
+  if (atual?.tipo === 'nota') { folha?.nota.terminar(); atual.rolagem = $doc.scrollTop; }
 }
 
 function mostrar(a: Aba | null) {
   if (a !== atual) guardarVista();
   const mesma = a === atual;
+  if (a?.tipo !== 'nota') { folha?.nota.terminar(); folha = null; }
   atual = a;
   $ed.hidden = a?.tipo !== 'texto'; $dif.hidden = a?.tipo !== 'diff'; $doc.hidden = !!a && (a.tipo === 'texto' || a.tipo === 'diff');
   if (!a) {
@@ -313,7 +316,8 @@ function botoesTopo() {
     b.push(botao('fold', 'Ocultar linhas iguais', () => { op.ocultarIguais = !op.ocultarIguais; opcoesDiff(); guardarOpcoes(); botoesTopo(); }, op.ocultarIguais ? 'on' : ''));
     b.push(botao('go-to-file', 'Abrir o arquivo', () => irPara(a.caminho, dif.getModifiedEditor().getPosition()?.lineNumber || 1)));
   } else if (a && a.tipo !== 'outro') {
-    if (linguaDe(a.caminho) === 'markdown') b.push(botao(a.tipo === 'nota' ? 'code' : 'open-preview', a.tipo === 'nota' ? 'Ver o texto' : 'Ver formatado', () => alternarNota(a)));
+    if (a.tipo === 'nota' && editando) b.push(botao('discard', 'Desfazer', () => { folha?.nota.terminar(); (abertos.get(a.caminho)!.modelo as any).undo(); folha?.nota.desenhar(); }));
+    if (linguaDe(a.caminho) === 'markdown') b.push(botao(a.tipo === 'nota' ? 'code' : 'open-preview', a.tipo === 'nota' ? 'Ver o Markdown' : 'Ver formatado', () => alternarNota(a)));
     if (a.tipo === 'texto' && !a.depois) {
       if (git && marcasDe(abertos.get(a.caminho)!).length) b.push(botao('git-compare', 'Ver o que mudou', () => verAlteracoes()));
       if (git) b.push(botao('account', 'Autor de cada linha', () => { verAutores = !verAutores; colunaAutores(); botoesTopo(); }, 'so-largo' + (verAutores ? ' on' : '')));
@@ -329,9 +333,10 @@ function botoesTopo() {
 
 function alternarEdicao() {
   editando = !editando;
-  if (atual?.tipo === 'nota') alternarNota(atual); else mostrar(atual);
+  folha?.nota.terminar();
+  mostrar(atual);
   if (editando && atual?.tipo === 'texto') ed.focus(); else (document.activeElement as HTMLElement)?.blur();
-  aviso(editando ? 'Editando. O Traço salva sozinho.' : 'Modo leitura');
+  aviso(!editando ? 'Modo leitura' : atual?.tipo === 'nota' ? 'Toque no texto e edite ali mesmo.' : 'Editando. O Traço salva sozinho.');
 }
 
 function alternarNota(a: Aba) {
@@ -348,23 +353,41 @@ const resolver = (base: string, alvo: string) => {
   for (const x of alvo.split('/')) x === '..' ? p.pop() : x && x !== '.' && p.push(x);
   return p.join('/');
 };
-async function nota(a: Aba) {
-  const t = abertos.get(a.caminho)!.modelo.getValue();
-  const e = h('article.md');
-  e.innerHTML = DOMPurify.sanitize(marked.parse(t, { async: false }) as string, { FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe'], FORBID_ATTR: ['style'] });
+let folha: { caminho: string; nota: Nota } | null = null;
+function nota(a: Aba) {
+  if (folha?.caminho !== a.caminho || !folha.nota.el.isConnected) {
+    const m = () => abertos.get(a.caminho)!.modelo, LF = monaco.editor.EndOfLinePreference.LF;
+    folha = { caminho: a.caminho, nota: new Nota({
+      fonte: () => m().getValue(LF),
+      trocar: l => {
+        const x = m(), txt = x.getValue(LF), p = (i: number) => { const c = txt.slice(0, i).split('\n'); return [c.length, c[c.length - 1].length + 1]; };
+        x.pushStackElement();
+        x.pushEditOperations([], l.map(k => { const [a1, a2] = p(k.a), [b1, b2] = p(k.b); return { range: new monaco.Range(a1, a2, b1, b2), text: k.texto }; }), () => null);
+        x.pushStackElement();
+      },
+      enfeitar: e => enfeitar(e, a.caminho),
+      recusar: t => { copiar(t); aviso('Não consegui mudar só esse trecho. Seu texto foi copiado; use o botão </> para editar o Markdown.', true); },
+    }) };
+    $doc.replaceChildren(folha.nota.el); $doc.scrollTop = a.rolagem || 0;
+  }
+  folha.nota.modo(editando);
+}
+
+/** Imagens, links e cores de código dentro do texto formatado. */
+async function enfeitar(e: HTMLElement, caminho: string) {
   for (const i of e.querySelectorAll('img')) {
     const s = i.getAttribute('src') || '';
-    if (!/^[a-z]+:|^\/\//i.test(s)) i.src = disco(cheio(resolver(a.caminho, decodeURI(s.split(/[?#]/)[0]))));
-    else if (!s.startsWith('data:')) i.replaceWith(h('em', { texto: '[imagem da internet' + (i.alt ? ': ' + i.alt : '') + ']' }));
+    if (!/^[a-z]+:|^\/\//i.test(s)) i.src = disco(cheio(resolver(caminho, decodeURI(s.split(/[?#]/)[0]))));
+    else if (!s.startsWith('data:')) i.replaceWith(h('em', { 'data-n': '', contenteditable: 'false', texto: '[imagem da internet' + (i.alt ? ': ' + i.alt : '') + ']' }));
   }
   for (const l of e.querySelectorAll('a')) l.addEventListener('click', ev => {
     ev.preventDefault();
+    if (l.isContentEditable) return;
     const s = l.getAttribute('href') || '';
     if (/^https?:/i.test(s)) aparelho('abrir', s);
-    else if (s.startsWith('#')) [...e.querySelectorAll('h1,h2,h3,h4,h5')].find(x => slug(x.textContent!) === decodeURIComponent(s.slice(1)).toLowerCase())?.scrollIntoView();
-    else if (s) abrir(resolver(a.caminho, decodeURI(s.split('#')[0])));
+    else if (s.startsWith('#')) [...$doc.querySelectorAll('h1,h2,h3,h4,h5')].find(x => slug(x.textContent!) === decodeURIComponent(s.slice(1)).toLowerCase())?.scrollIntoView();
+    else if (s) abrir(resolver(caminho, decodeURI(s.split('#')[0])));
   });
-  $doc.replaceChildren(e); $doc.scrollTop = 0;
   for (const p of e.querySelectorAll('pre > code')) {
     const l = /language-(\w+)/.exec(p.className)?.[1];
     if (l) { const html = await monaco.editor.colorize(p.textContent!, linguaDe('x.' + ({ typescript: 'ts', javascript: 'js', bash: 'sh', shell: 'sh', python: 'py', delphi: 'pas', pascal: 'pas' } as any)[l] || 'x.' + l), {}); p.innerHTML = html.replace(/(<br\/?>)+$/, ''); }
@@ -1008,6 +1031,7 @@ window.__pasta = (p: string) => abrirProjeto(p);
 /** Botão voltar do Android. Devolve false quando não há o que fechar. */
 window.__voltar = () => {
   if (fecharJanela()) return true;
+  if (folha?.nota.editando) { (document.activeElement as HTMLElement)?.blur(); folha.nota.terminar(); return true; }
   if (!raiz) return false;
   if ($centro.querySelector('.find-widget.visible, .peekview-widget, .quick-input-widget:not([style*="none"])')) { ed.trigger('traco', 'closeFindWidget', null); ed.trigger('traco', 'closeReferenceSearch', null); (document.activeElement as HTMLElement)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true } as any)); return true; }
   if (estreito() && painel) { mostrarPainel(''); return true; }
