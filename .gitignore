@@ -1,0 +1,6 @@
+build/
+web/node_modules/
+app/assets/
+*.apk
+*.idsig
+*.jks

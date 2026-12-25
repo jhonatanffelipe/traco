@@ -1,0 +1,20 @@
+{
+  "name": "traco-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@shikijs/monaco": "^4.8.2",
+    "@types/react": "^18.3.33",
+    "csstype": "^3.2.4",
+    "diff": "^10.0.1",
+    "dompurify": "^3.5.2",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.4",
+    "monaco-editor": "^0.52.2",
+    "shiki": "^4.8.2",
+    "typescript": "^7.1.2"
+  }
+}

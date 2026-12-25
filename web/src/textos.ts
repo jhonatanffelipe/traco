@@ -1,0 +1,26 @@
+/** Textos do Monaco em português. Precisa ser o primeiro import. */
+(globalThis as any).__textos = {
+  'Close': 'Fechar', 'Copy': 'Copiar', 'Cut': 'Recortar', 'Paste': 'Colar', 'Find': 'Localizar', 'Find Next': 'Próximo', 'Find Previous': 'Anterior',
+  'Next Match': 'Próximo', 'Previous Match': 'Anterior', 'Replace': 'Substituir', 'Replace All': 'Substituir tudo', 'Toggle Replace': 'Mostrar substituição',
+  'Find in Selection': 'Localizar na seleção', 'Match Case': 'Diferenciar maiúsculas', 'Match Whole Word': 'Palavra inteira', 'Use Regular Expression': 'Expressão regular', 'Preserve Case': 'Manter maiúsculas',
+  'No results': 'Nada encontrado', '{0} of {1}': '{0} de {1}', 'Find / Replace': 'Localizar e substituir',
+  'Fold': 'Dobrar', 'Unfold': 'Desdobrar', 'Click to expand the range.': 'Toque para abrir o trecho.', 'Click to collapse the range.': 'Toque para fechar o trecho.',
+  'Go to Definition': 'Ir para a definição', 'Go to References': 'Ver referências', 'Go to Type Definition': 'Ir para o tipo', 'Go to Implementations': 'Ver implementações', 'Go to Declaration': 'Ir para a declaração',
+  'Peek': 'Espiar', 'Peek Definition': 'Espiar a definição', 'Peek References': 'Espiar as referências', 'Peek Type Definition': 'Espiar o tipo', 'Peek Implementations': 'Espiar as implementações', 'Peek Declaration': 'Espiar a declaração',
+  'References': 'Referências', 'Definitions': 'Definições', 'Type Definitions': 'Tipos', 'Implementations': 'Implementações', 'Declarations': 'Declarações', 'Locations': 'Lugares', 'Loading...': 'Carregando…',
+  '{0} references': '{0} referências', '{0} reference': '{0} referência', 'No results found': 'Nada encontrado', 'no preview available': 'sem prévia',
+  "No definition found for '{0}'": "Sem definição para '{0}'", 'No definition found': 'Sem definição', "No references found for '{0}'": "Sem referências para '{0}'", 'No references found': 'Sem referências',
+  "No type definition found for '{0}'": "Sem tipo para '{0}'", "No implementation found for '{0}'": "Sem implementação para '{0}'",
+  'Rename Symbol': 'Renomear símbolo', "Rename input. Type new name and press Enter to commit.": 'Novo nome; Enter confirma.', 'Cancel': 'Cancelar', 'No result.': 'Sem resultado.',
+  'Toggle Line Comment': 'Comentar linha', 'Toggle Block Comment': 'Comentar bloco', 'Format Document': 'Formatar documento', 'Format Selection': 'Formatar seleção',
+  'Suggest': 'Sugerir', 'No suggestions.': 'Sem sugestões.', 'Show More': 'Mostrar mais', 'Show Less': 'Mostrar menos', 'Read More': 'Ler mais', 'Insert': 'Inserir',
+  'Cannot edit in read-only editor': 'Modo leitura. Toque no lápis para editar.', 'Quick Fix...': 'Correção rápida…', 'No quick fixes available': 'Sem correção rápida', 'Checking for quick fixes...': 'Procurando correções…', 'View Problem': 'Ver o problema',
+  'Change All Occurrences': 'Mudar todas as ocorrências', 'Refactor...': 'Refatorar…', 'Source Action...': 'Ação no arquivo…', 'Undo': 'Desfazer', 'Redo': 'Refazer', 'Select All': 'Selecionar tudo',
+  '{0} hidden lines': '{0} linhas iguais ocultas', '{0} Hidden Lines': '{0} linhas iguais ocultas', 'Show Unchanged Region': 'Mostrar trecho igual', 'Fold Unchanged Region': 'Ocultar trecho igual',
+  'Double click to unfold': 'Toque duas vezes para abrir', 'Click or drag to show more above': 'Toque ou arraste para ver acima', 'Click or drag to show more below': 'Toque ou arraste para ver abaixo',
+  'Current line: {0}\n{1} lines selected': 'Linha {0}', 'Type a line number, optionally followed by a colon and a column number.': 'Digite a linha',
+  'No matching editor symbols': 'Nenhum símbolo com esse nome', 'No editor symbols': 'Este arquivo não tem símbolos', 'Symbols': 'Símbolos', 'symbols ({0})': 'símbolos ({0})',
+  'functions ({0})': 'funções ({0})', 'variables ({0})': 'variáveis ({0})', 'constants ({0})': 'constantes ({0})', 'interfaces ({0})': 'interfaces ({0})', 'properties ({0})': 'propriedades ({0})', 'methods ({0})': 'métodos ({0})', 'classes ({0})': 'classes ({0})', 'modules ({0})': 'módulos ({0})',
+  'Go to Symbol...': 'Ir para símbolo…', 'Command Palette': 'Comandos', 'Add Selection To Next Find Match': 'Selecionar a próxima igual',
+};
+export {};
