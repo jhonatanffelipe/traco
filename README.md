@@ -10,7 +10,7 @@ O Traço abre os projetos que estão no tablet, com as cores e o motor de ediç�
 
 ## Instalar
 
-1. Baixe o [Traco.apk](https://github.com/jhonatanffelipe/traco/raw/download/Traco.apk) (6 MB) no tablet.
+1. Baixe o [Traco.apk](https://github.com/jhonatanffelipe/traco/raw/download/Traco.apk) (7 MB) no tablet.
 2. Abra o arquivo e permita a instalação de fontes desconhecidas.
 3. Escolha as cores, permita o acesso aos arquivos e toque em um projeto.
 
