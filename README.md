@@ -45,7 +45,10 @@ O texto formatado é o próprio editor. Toque em qualquer ponto e escreva; Enter
 
 - Uma barra traz título, negrito, itálico, código, lista e tarefa. Digitar `**assim**` ou `- item` também funciona.
 - Tabelas, blocos de código e tarefas são editados no lugar.
+- Blocos `mermaid` aparecem desenhados, nas cores do tema. Toque para ampliar; o lápis abre o código.
 - Só o que você mexeu muda no arquivo. O botão `</>` abre o Markdown puro, e o cadeado trava para só ler.
+
+![Fluxograma Mermaid desenhado no meio do texto](docs/prints/09-mermaid.png)
 
 ## Cores
 
@@ -79,7 +82,7 @@ O `targetSdk` é 28 de propósito: a partir do 30, o Android corta o acesso dire
 
 ## Testes
 
-`testes/testar.py` faz 57 verificações da interface e `testes/nota.py`, 50 da edição de Markdown. Os dois rodam em um navegador no computador, com o mesmo motor do APK. Os prints vêm desses testes, com um projeto de exemplo.
+`testes/testar.py` faz 57 verificações da interface e `testes/nota.py`, 59 da edição de Markdown. Os dois rodam em um navegador no computador, com o mesmo motor do APK. Os prints vêm desses testes, com um projeto de exemplo.
 
 ## Gerar o APK
 
@@ -91,4 +94,4 @@ SDK=/caminho/do/sdk GIT=/caminho/do/libgit.so scripts/apk.sh
 
 ## Licença
 
-GPLv2, a mesma do [Git](https://git-scm.com). Também usa Monaco, Shiki, TypeScript, [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify), os tipos do React e [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts), cada um com a própria licença.
+GPLv2, a mesma do [Git](https://git-scm.com). Também usa Monaco, Shiki, TypeScript, [Mermaid](https://mermaid.js.org), [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify), os tipos do React e [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts), cada um com a própria licença.

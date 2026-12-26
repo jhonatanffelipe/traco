@@ -4,6 +4,7 @@ import 'monaco-editor/esm/vs/editor/standalone/browser/quickAccess/standaloneGot
 import 'monaco-editor/esm/vs/editor/standalone/browser/quickAccess/standaloneGotoSymbolQuickAccess.js';
 import 'monaco-editor/esm/vs/editor/standalone/browser/referenceSearch/standaloneReferenceSearch.js';
 import { Nota } from './nota';
+import { diagrama } from './diagrama';
 import { diffArrays } from 'diff';
 import { monaco, prepararLinguagens, opcoesTs, bibliotecas, aplicarCores, linguaDe, nomeLingua } from './linguagens';
 import { temas, pintar, Tema } from './temas';
@@ -394,6 +395,7 @@ async function enfeitar(e: HTMLElement, caminho: string) {
   });
   for (const p of e.querySelectorAll('pre > code')) {
     const l = /language-(\w+)/.exec(p.className)?.[1];
+    if (l === 'mermaid') { diagrama(p as HTMLElement, tema); continue; }
     if (l) { const html = await monaco.editor.colorize(p.textContent!, linguaDe('x.' + ({ typescript: 'ts', javascript: 'js', bash: 'sh', shell: 'sh', python: 'py', delphi: 'pas', pascal: 'pas' } as any)[l] || 'x.' + l), {}); if (p !== document.activeElement) p.innerHTML = html.replace(/(<br\/?>)+$/, '').replace(/<br\/?>/g, '\n').replace(/&nbsp;|&#160;|\u00a0/g, ' '); }
   }
 }
@@ -947,7 +949,7 @@ function escolherCores(primeira = false): Promise<void> {
   return new Promise(r => {
     const fim = janela([h('h2', { texto: 'Escolha as cores' }), h('div.temas', {}, temas.map(t => {
       const c = (i: number, x: string) => h('span', { estilo: 'color:' + t.cores[i], texto: x });
-      return h('button.tema', { classe: t.id === tema.id && !primeira ? 'on' : '', estilo: `background:${t.fundo};color:${t.texto};` + (t.id === tema.id && !primeira ? '' : `border-color:${t.linha}`), onclick: () => { vestir(t); lembrar('cores', t.id); if (ed) { marcar(); rodape(); } fim(); r(); } },
+      return h('button.tema', { classe: t.id === tema.id && !primeira ? 'on' : '', estilo: `background:${t.fundo};color:${t.texto};` + (t.id === tema.id && !primeira ? '' : `border-color:${t.linha}`), onclick: () => { vestir(t); lembrar('cores', t.id); if (ed) { marcar(); rodape(); folha?.nota.terminar(); folha?.nota.desenhar(); } fim(); r(); } },
         h('span', {}, c(5, 'const'), ' App = () => {\n  ', c(5, 'return'), ' <', c(1, 'h1'), '>\n    ', c(2, "'Olá'"), '\n  </', c(1, 'h1'), '>\n}'), h('strong', { texto: t.nome }));
     }))], 'larga', primeira, () => r());
   });
