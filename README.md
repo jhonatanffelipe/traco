@@ -41,7 +41,11 @@ Requisitos: Android 8 ou superior, processador ARM64 e Android System WebView 90
 
 ![README formatado, com um parágrafo em edição](docs/prints/08-markdown.png)
 
-O texto formatado se edita no lugar. Toque duas vezes em uma palavra, mude e toque fora. Só as letras alteradas mudam no arquivo. O botão `</>` abre o Markdown puro.
+O texto formatado é o próprio editor. Toque em qualquer ponto e escreva; Enter cria parágrafo ou item, e apagar no começo junta com o de cima.
+
+- Uma barra traz título, negrito, itálico, código, lista e tarefa. Digitar `**assim**` ou `- item` também funciona.
+- Tabelas, blocos de código e tarefas são editados no lugar.
+- Só o que você mexeu muda no arquivo. O botão `</>` abre o Markdown puro, e o cadeado trava para só ler.
 
 ## Cores
 
@@ -75,7 +79,7 @@ O `targetSdk` é 28 de propósito: a partir do 30, o Android corta o acesso dire
 
 ## Testes
 
-`testes/testar.py` faz 57 verificações da interface e `testes/nota.py`, 33 da edição de Markdown. Os dois rodam em um navegador no computador, com o mesmo motor do APK. Os prints vêm desses testes, com um projeto de exemplo.
+`testes/testar.py` faz 57 verificações da interface e `testes/nota.py`, 50 da edição de Markdown. Os dois rodam em um navegador no computador, com o mesmo motor do APK. Os prints vêm desses testes, com um projeto de exemplo.
 
 ## Gerar o APK
 

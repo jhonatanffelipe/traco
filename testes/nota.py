@@ -65,14 +65,12 @@ with sync_playwright() as pw:
         p.evaluate("""([s,t,f])=>{for(const e of document.querySelectorAll('.md '+s)){const w=document.createTreeWalker(e,4);let n;while(n=w.nextNode()){const i=n.data.indexOf(t);if(i>=0){n.parentElement.closest('[contenteditable]').focus();const k=i+(f?t.length:0);getSelection().setBaseAndExtent(n,k,n,k);return}}}throw 'nao achei '+t}""", [sel, texto, fim])
     sair = lambda: p.evaluate("document.activeElement.blur()")
     apaga = lambda n: [p.keyboard.press('Backspace') for _ in range(n)]
-    ve('leitura não edita', p.locator('.md [contenteditable]').count() == 0)
-    c = p.locator('.md p span', has_text='Segunda linha').first.bounding_box(); p.mouse.dblclick(c['x'] + 24, c['y'] + 12); ve('dois toques editam só o bloco', p.locator('.md [contenteditable]').count() == 1 and p.evaluate("document.activeElement.tagName") == 'P'); sair(); ve('sai sem mudar nada', arq() == T and p.locator('.md [contenteditable]').count() == 0)
-    p.get_by_role('button', name='Editar').click(); ve('lápis mantém formatado', p.locator('.md h1').is_visible() and p.evaluate("__traco.atual.tipo") == 'nota')
-    c = p.locator('.md strong', has_text='negrito').bounding_box(); p.touchscreen.tap(c['x'] + c['width'] - 3, c['y'] + 8); p.wait_for_timeout(200); ve('um toque põe o cursor', p.evaluate("document.activeElement.isContentEditable && getSelection().anchorNode.parentElement.closest('strong') !== null"))
+    c = p.locator('.md strong', has_text='negrito').bounding_box(); p.touchscreen.tap(c['x'] + c['width'] - 3, c['y'] + 8); p.wait_for_timeout(200)
+    ve('um toque, sem lápis, já põe o cursor', p.evaluate("document.activeElement.isContentEditable && getSelection().anchorNode.parentElement.closest('strong') !== null")); ve('barra de formatação aparece', p.get_by_role('button', name='Negrito').is_visible())
+    sair(); ve('sair sem mudar não toca no arquivo', arq() == T and not p.get_by_role('button', name='Negrito').is_visible())
     cursor('strong', 'negrito'); p.keyboard.type('s'); p.wait_for_timeout(200)
-    if telas: p.screenshot(path=telas + '/nota-edicao.png')
     sair(); troca('palavra no negrito', '**negrito forte**', '**negritos forte**'); ve('continua formatado', p.locator('.md strong', has_text='negritos').count() == 1)
-    cursor('h1', 'Meu'); p.keyboard.type(' novo'); p.keyboard.press('Enter'); troca('título; Enter termina', 'Meu projeto', 'Meu novo projeto')
+    cursor('h1', 'Meu'); p.keyboard.type(' novo'); sair(); troca('título', 'Meu projeto', 'Meu novo projeto')
     cursor('p', 'mesmo'); apaga(5); p.keyboard.type('único'); sair(); troca('espaços e &amp; ficam como estavam', 'do  mesmo', 'do  único')
     cursor('em', 'itálico'); p.keyboard.type('s'); sair(); troca('itálico com _', '_itálico_', '_itálicos_')
     cursor('code', 'codigo'); p.keyboard.type('Novo'); sair(); troca('código no meio do texto', '`codigo()`', '`codigoNovo()`')
@@ -85,18 +83,42 @@ with sync_playwright() as pw:
     cursor('td', 'a | b'); p.keyboard.type(' | c'); sair(); troca('barra dentro da célula', 'a \\| b', 'a \\| b \\| c')
     cursor('blockquote p', 'duas'); p.keyboard.type(' ou três'); sair(); troca('citação de duas linhas', '> duas', '> duas ou três')
     cursor('p', 'Dentro'); p.keyboard.type(' mesmo'); sair(); troca('texto dentro de HTML', 'Dentro do', 'Dentro mesmo do')
-    cursor('p', 'Texto'); p.keyboard.type(' 2 * 3, a_b e *literal*'); sair(); a = arq(); ve('sinais digitados aparecem como digitados', 'Texto 2' in a and '\\*literal\\*' in a and p.locator('.md p', has_text='2 * 3, a_b e *literal* com').count() == 1, a[:200]); atual = a
-    cursor('li', 'item um'); p.keyboard.press('Home'); p.keyboard.type('# '); sair(); ve('# no começo não vira título', p.locator('.md li h1').count() == 0 and '\\# item um' in arq(), arq()[200:420]); atual = arq()
+    cursor('p', 'Texto'); p.keyboard.type(' 2 * 3 e a_b'); sair(); troca('sinais soltos ficam como texto', 'Texto com', 'Texto 2 * 3 e a_b com')
+    cursor('li', 'e meio'); p.keyboard.type(' **já**'); sair(); troca('digitar **isto** vira negrito', 'um e meio', 'um e meio **já**'); ve('negrito aparece sem os sinais', p.locator('.md li strong', has_text='já').count() == 1 and '**' not in p.locator('.md').inner_text())
+    cursor('li', 'um e meio'); p.keyboard.type(' <b'); sair(); a = arq(); ve('sinal que sumiria é protegido', '<b' in p.locator('.md li').first.inner_text(), a[180:300]); atual = a
     cursor('p', 'itálicos'); apaga(8); sair(); troca('apagar o itálico inteiro leva os sinais', '_itálicos_', '')
     c = p.locator('.md [data-m]').first; c.click(); troca('marcar tarefa', '- [ ] tarefa aberta', '- [x] tarefa aberta')
-    p.locator('.md pre').click(); p.wait_for_timeout(200); ve('bloco de código abre só ele', p.locator('.md textarea').input_value().startswith('```ts') and p.locator('.md h1').is_visible())
+    c = p.locator('.md pre code').bounding_box(); p.touchscreen.tap(c['x'] + 200, c['y'] + 8); p.wait_for_timeout(200); ve('código se edita sem as crases', p.evaluate("document.activeElement.tagName") == 'CODE' and '```' not in p.locator('.md').inner_text())
+    p.keyboard.press('End'); p.keyboard.press('Backspace'); p.keyboard.press('Backspace'); p.keyboard.type('2;'); p.keyboard.press('Enter'); p.keyboard.type('const b = 3;')
     if telas: p.screenshot(path=telas + '/nota-codigo.png')
-    p.locator('.md textarea').fill('```ts\nconst a = 2;\n```'); sair(); troca('grava o bloco de código', 'const a = 1;', 'const a = 2;')
-    p.get_by_role('button', name='Desfazer').click(); troca('desfazer', 'const a = 2;', 'const a = 1;')
+    sair(); troca('bloco de código com linha nova', 'const a = 1;', 'const a = 2;\r\nconst b = 3;')
+    p.get_by_role('button', name='Desfazer').click(); troca('desfazer', 'const a = 2;\r\nconst b = 3;', 'const a = 1;')
+    # escrever como no Obsidian
+    ent = lambda: p.keyboard.press('Enter')
+    cursor('li', 'quarto'); ent(); p.keyboard.type('quinto'); ent(); p.keyboard.type('sexto'); ent(); ent(); p.keyboard.type('Depois da lista'); sair()
+    troca('Enter cria itens numerados; vazio sai da lista', '4) quarto\r\n', '4) quarto\r\n5) quinto\r\n6) sexto\r\n\r\nDepois da lista\r\n')
+    cursor('li', 'tarefa feita'); ent(); p.keyboard.type('nova tarefa'); sair(); troca('Enter em tarefa cria tarefa aberta', '- [x] tarefa feita', '- [x] tarefa feita\r\n- [ ] nova tarefa')
+    cursor('li li', 'filhote do dois'); ent(); p.keyboard.type('irmão'); sair(); troca('Enter em item de dentro', '    + filhote do dois', '    + filhote do dois\r\n    + irmão')
+    cursor('p', 'Depois da'); ent(); sair(); troca('Enter no meio divide o parágrafo', 'Depois da lista', 'Depois da\r\n\r\nlista')
+    cursor('p', 'lista', False); p.keyboard.press('Backspace'); p.keyboard.type(' '); sair(); troca('apagar no começo junta de volta', 'Depois da\r\n\r\nlista', 'Depois da lista')
+    cursor('h1', 'projeto'); ent(); p.keyboard.type('## Seção nova'); ent(); p.keyboard.type('- [ ] a fazer'); ent(); p.keyboard.type('outra'); sair(); troca('título e lista digitados viram formatação', '===\r\n', '===\r\n\r\n## Seção nova\r\n\r\n- [ ] a fazer\r\n- [ ] outra\r\n'); ve('aparecem formatados', p.locator('.md h2', has_text='Seção nova').count() == 1 and p.locator('.md li', has_text='a fazer').count() == 1)
+    cursor('li', 'outra'); apaga(5); sair(); troca('esvaziar um item apaga a linha', '- [ ] outra\r\n', '')
+    cursor('td', 'dez'); p.keyboard.press('Control+a'); p.keyboard.press('Backspace'); sair(); a = arq(); ve('esvaziar a célula', p.locator('.md td').nth(1).inner_text() == '' and p.locator('.md table tr').count() == 3, a); p.locator('.md td').nth(1).click(); p.keyboard.type('onze'); sair(); a = arq(); ve('escrever em célula vazia', 'onze' in p.locator('.md td').nth(1).inner_text(), a); atual = a
+    # botões
+    bt = lambda n: p.get_by_role('button', name=n, exact=True).click()
+    cursor('p', 'Depois'); bt('Negrito'); sair(); troca('botão de negrito na palavra', 'Depois da lista', '**Depois** da lista'); cursor('strong', 'Depo'); bt('Negrito'); sair(); troca('botão de novo tira', '**Depois** da', 'Depois da')
+    cursor('p', 'Depois da lista'); bt('Título'); sair(); troca('botão de título', '\nDepois da lista', '\n# Depois da lista'); cursor('h1', 'Depois'); bt('Lista'); sair(); troca('botão de lista', '# Depois da lista', '- Depois da lista'); cursor('li', 'Depois'); bt('Tarefa'); sair(); troca('botão de tarefa', '- Depois da lista', '- [ ] Depois da lista')
+    # fim da página e teclado que compõe a palavra antes de confirmar, como o do Android
+    p.evaluate("document.querySelector('.doc').scrollTop = 1e6"); p.wait_for_timeout(200); p.touchscreen.tap(700, 780); p.wait_for_timeout(200); s0 = p.context.new_cdp_session(p)
+    for x in ['F', 'Fi', 'Fim']: s0.send('Input.imeSetComposition', {'text': x, 'selectionStart': len(x), 'selectionEnd': len(x)})
+    s0.send('Input.insertText', {'text': 'Fim'}); p.keyboard.type(' aqui'); sair(); a = arq(); ve('tocar no vazio escreve no fim', a.endswith('repetido\r\n\r\nFim aqui\r\n'), a[-60:]); atual = a
+    cursor('p', 'Fim'); s0.send('Input.imeSetComposition', {'text': 'inho', 'selectionStart': 4, 'selectionEnd': 4}); s0.send('Input.insertText', {'text': 'inho'}); sair(); troca('palavra composta no meio', 'Fim aqui', 'Fiminho aqui')
+    p.evaluate("document.querySelector('.doc').scrollTop = 0")
+    if telas: cursor('li', 'a fazer'); p.wait_for_timeout(200); p.screenshot(path=telas + '/nota-edicao.png'); sair()
     # tocar direto de um bloco para outro, sem perder o segundo toque
     cursor('h1', 'novo'); p.keyboard.type('s'); c = p.locator('.md li span', has_text='quarto').first.bounding_box(); p.touchscreen.tap(c['x'] + c['width'] - 2, c['y'] + 8); p.wait_for_timeout(150); p.keyboard.type('X'); sair(); a = arq(); ve('de um bloco direto para outro', 'Meu novos projeto' in a and ('quartoX' in a or 'quartXo' in a), a[:60]); atual = a
     # outro app mudou o arquivo no meio da digitação
     cursor('h1', 'novos'); p.keyboard.type('ABC'); open(F, 'w', newline='').write(atual + 'de fora\r\n'); os.utime(F, (time.time() + 5,) * 2); p.evaluate("__acordar()"); p.wait_for_timeout(1500); ve('pergunta antes de passar por cima', p.locator('.janela', has_text='mudou fora').count() == 1 and 'de fora' in open(F).read()); p.locator('.janela button', has_text='Cancelar').click(); a = arq(); ve('fica com a versão de fora', a.endswith('de fora\r\n') and 'ABC' not in a and 'ABC' not in p.locator('.md h1').inner_text(), a[-60:])
-    p.get_by_role('button', name='Voltar à leitura').click(); ve('volta à leitura', p.locator('.md [contenteditable]').count() == 0)
+    p.get_by_role('button', name='Travar para só ler').click(); ve('trava para só ler', p.locator('.md [contenteditable]').count() == 0)
     p.get_by_role('button', name='Ver o Markdown').click(); p.wait_for_timeout(300); ve('Markdown puro continua a um toque', p.evaluate("__traco.atual.tipo") == 'texto'); ve('sem erros', not erros, erros); b.close()
 print(f'{ok} ok, {falhas} falhas'); shutil.rmtree(base, ignore_errors=True); sys.exit(bool(falhas))

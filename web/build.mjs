@@ -48,7 +48,8 @@ const tipos = {
   },
 };
 
-const comum = { bundle: true, minify: true, target: 'chrome80', legalComments: 'none', logLevel: 'warning', outdir: saida, plugins: [ajustes, tipos] };
+const versao = /versionName="([^"]+)"/.exec(fs.readFileSync('../app/AndroidManifest.xml', 'utf8'))[1];
+const comum = { define: { VERSAO: JSON.stringify(versao) }, bundle: true, minify: true, target: 'chrome80', legalComments: 'none', logLevel: 'warning', outdir: saida, plugins: [ajustes, tipos] };
 await esbuild.build({ ...comum, entryPoints: { app: 'src/app.ts' }, format: 'iife', loader: { '.ttf': 'file', '.txt': 'text' }, assetNames: '[name]' });
 await esbuild.build({ ...comum, entryPoints: {
   'editor.worker': 'node_modules/monaco-editor/esm/vs/editor/editor.worker.js',
