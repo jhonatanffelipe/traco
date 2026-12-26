@@ -23,6 +23,7 @@ interface Aba {
 }
 type Painel = 'arquivos' | 'buscar' | 'mudancas' | 'historico';
 
+declare const VERSAO: string;
 let tema: Tema, raiz = '', git: Git | null = null;
 let painel: Painel | '' = 'arquivos';
 let abas: Aba[] = [], atual: Aba | null = null;
@@ -32,7 +33,7 @@ let estado = { ramo: '', frente: 0, atras: 0, vazio: false, mudancas: [] as Muda
 const expandidas = new Set<string>(), filhos = new Map<string, string[]>();
 const fontes = new Map<string, string>();
 const voltas: { caminho: string; linha: number }[] = [];
-const op = { letra: 15, quebra: false, minimapa: false, autoria: true, ladoALado: true, ocultarIguais: true };
+const op = { letra: 15, quebra: false, notaTravada: false, minimapa: false, autoria: true, ladoALado: true, ocultarIguais: true };
 
 const estreito = () => innerWidth <= 760;
 const cheio = (c: string) => raiz + '/' + c;
@@ -45,8 +46,8 @@ const guardarOpcoes = () => lembrar('opcoes', op);
 const $raiz = document.getElementById('raiz')!;
 const $lateral = h('nav.lateral'), $painel = h('aside.painel'), $abas = h('div.abas'), $botoes = h('div.botoes'), $caminho = h('div.caminho');
 const $ed = h('div'), $dif = h('div', { hidden: true }), $doc = h('div.doc', { hidden: true });
-const $contexto = h('div.contexto', { hidden: true }), $teclas = h('div.teclas', { hidden: true }), $rodape = h('footer.rodape');
-const $centro = h('main.centro', {}, h('div.topo', {}, $abas, $botoes), $caminho, h('div.palco', {}, $ed, $dif, $doc), $contexto, $teclas);
+const $contexto = h('div.contexto', { hidden: true }), $teclas = h('div.teclas', { hidden: true }), $barraNota = h('div.teclas', { hidden: true }), $rodape = h('footer.rodape');
+const $centro = h('main.centro', {}, h('div.topo', {}, $abas, $botoes), $caminho, h('div.palco', {}, $ed, $dif, $doc), $contexto, $teclas, $barraNota);
 let ed: monaco.editor.IStandaloneCodeEditor, dif: monaco.editor.IStandaloneDiffEditor;
 let marcas: monaco.editor.IEditorDecorationsCollection, fantasma: monaco.editor.IEditorDecorationsCollection, achados: monaco.editor.IEditorDecorationsCollection;
 
@@ -247,7 +248,7 @@ function guardarVista() {
 function mostrar(a: Aba | null) {
   if (a !== atual) guardarVista();
   const mesma = a === atual;
-  if (a?.tipo !== 'nota') { folha?.nota.terminar(); folha = null; }
+  if (a?.tipo !== 'nota') { folha?.nota.terminar(); folha = null; $barraNota.hidden = true; }
   atual = a;
   $ed.hidden = a?.tipo !== 'texto'; $dif.hidden = a?.tipo !== 'diff'; $doc.hidden = !!a && (a.tipo === 'texto' || a.tipo === 'diff');
   if (!a) {
@@ -316,7 +317,7 @@ function botoesTopo() {
     b.push(botao('fold', 'Ocultar linhas iguais', () => { op.ocultarIguais = !op.ocultarIguais; opcoesDiff(); guardarOpcoes(); botoesTopo(); }, op.ocultarIguais ? 'on' : ''));
     b.push(botao('go-to-file', 'Abrir o arquivo', () => irPara(a.caminho, dif.getModifiedEditor().getPosition()?.lineNumber || 1)));
   } else if (a && a.tipo !== 'outro') {
-    if (a.tipo === 'nota' && editando) b.push(botao('discard', 'Desfazer', () => { folha?.nota.terminar(); (abertos.get(a.caminho)!.modelo as any).undo(); folha?.nota.desenhar(); }));
+    if (a.tipo === 'nota' && !op.notaTravada) b.push(botao('discard', 'Desfazer', () => { folha?.nota.terminar(); (abertos.get(a.caminho)!.modelo as any).undo(); folha?.nota.desenhar(); }));
     if (linguaDe(a.caminho) === 'markdown') b.push(botao(a.tipo === 'nota' ? 'code' : 'open-preview', a.tipo === 'nota' ? 'Ver o Markdown' : 'Ver formatado', () => alternarNota(a)));
     if (a.tipo === 'texto' && !a.depois) {
       if (git && marcasDe(abertos.get(a.caminho)!).length) b.push(botao('git-compare', 'Ver o que mudou', () => verAlteracoes()));
@@ -325,7 +326,8 @@ function botoesTopo() {
       b.push(botao('search', 'Localizar', () => { ed.focus(); ed.trigger('traco', 'actions.find', null); }));
     }
   }
-  if (a && !a.id.startsWith('b:') && (a.tipo === 'texto' || a.tipo === 'nota' || a.tipo === 'diff' && a.depois === abertos.get(a.caminho)?.modelo)) b.push(botao(editando ? 'book' : 'edit', editando ? 'Voltar à leitura' : 'Editar', alternarEdicao, editando ? 'on' : ''));
+  if (a && !a.id.startsWith('b:') && (a.tipo === 'texto' || a.tipo === 'diff' && a.depois === abertos.get(a.caminho)?.modelo)) b.push(botao(editando ? 'book' : 'edit', editando ? 'Voltar à leitura' : 'Editar', alternarEdicao, editando ? 'on' : ''));
+  if (a?.tipo === 'nota') b.push(botao(op.notaTravada ? 'lock' : 'unlock', op.notaTravada ? 'Permitir edição' : 'Travar para só ler', () => { op.notaTravada = !op.notaTravada; guardarOpcoes(); folha?.nota.terminar(); mostrar(atual); aviso(op.notaTravada ? 'Só leitura' : 'Toque no texto e escreva.'); }));
   if (a) b.push(botao('ellipsis', 'Mais', e => menuArquivo(e, a.caminho, true)));
   $botoes.replaceChildren(...b);
   $botoes.hidden = !b.length;
@@ -336,7 +338,7 @@ function alternarEdicao() {
   folha?.nota.terminar();
   mostrar(atual);
   if (editando && atual?.tipo === 'texto') ed.focus(); else (document.activeElement as HTMLElement)?.blur();
-  aviso(!editando ? 'Modo leitura' : atual?.tipo === 'nota' ? 'Toque no texto e edite ali mesmo.' : 'Editando. O Traço salva sozinho.');
+  aviso(editando ? 'Editando. O Traço salva sozinho.' : 'Modo leitura');
 }
 
 function alternarNota(a: Aba) {
@@ -366,11 +368,13 @@ function nota(a: Aba) {
         x.pushStackElement();
       },
       enfeitar: e => enfeitar(e, a.caminho),
+      foco: sim => { $barraNota.hidden = !sim; },
       recusar: t => { copiar(t); aviso('Não consegui mudar só esse trecho. Seu texto foi copiado; use o botão </> para editar o Markdown.', true); },
     }) };
+    $barraNota.hidden = true;
     $doc.replaceChildren(folha.nota.el); $doc.scrollTop = a.rolagem || 0;
   }
-  folha.nota.modo(editando);
+  folha.nota.modo(!op.notaTravada);
 }
 
 /** Imagens, links e cores de código dentro do texto formatado. */
@@ -382,7 +386,7 @@ async function enfeitar(e: HTMLElement, caminho: string) {
   }
   for (const l of e.querySelectorAll('a')) l.addEventListener('click', ev => {
     ev.preventDefault();
-    if (l.isContentEditable) return;
+    if (l.closest('[data-b]')?.contains(document.activeElement)) return;
     const s = l.getAttribute('href') || '';
     if (/^https?:/i.test(s)) aparelho('abrir', s);
     else if (s.startsWith('#')) [...$doc.querySelectorAll('h1,h2,h3,h4,h5')].find(x => slug(x.textContent!) === decodeURIComponent(s.slice(1)).toLowerCase())?.scrollIntoView();
@@ -390,7 +394,7 @@ async function enfeitar(e: HTMLElement, caminho: string) {
   });
   for (const p of e.querySelectorAll('pre > code')) {
     const l = /language-(\w+)/.exec(p.className)?.[1];
-    if (l) { const html = await monaco.editor.colorize(p.textContent!, linguaDe('x.' + ({ typescript: 'ts', javascript: 'js', bash: 'sh', shell: 'sh', python: 'py', delphi: 'pas', pascal: 'pas' } as any)[l] || 'x.' + l), {}); p.innerHTML = html.replace(/(<br\/?>)+$/, ''); }
+    if (l) { const html = await monaco.editor.colorize(p.textContent!, linguaDe('x.' + ({ typescript: 'ts', javascript: 'js', bash: 'sh', shell: 'sh', python: 'py', delphi: 'pas', pascal: 'pas' } as any)[l] || 'x.' + l), {}); if (p !== document.activeElement) p.innerHTML = html.replace(/(<br\/?>)+$/, '').replace(/<br\/?>/g, '\n').replace(/&nbsp;|&#160;|\u00a0/g, ' '); }
   }
 }
 const slug = (s: string) => s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
@@ -870,8 +874,16 @@ function rodape() {
   const p = ed?.getPosition(), t = atual?.tipo === 'texto' ? ed.getModel() : null, a = atual ? abertos.get(atual.caminho) : null;
   $rodape.replaceChildren(...[
     git && h('button', { onclick: trocarRamo, title: 'Trocar de ramo' }, icone('git-branch'), h('span', { texto: estado.ramo === '(detached)' ? 'sem ramo' : estado.ramo }), (estado.frente > 0 || estado.atras > 0) && h('span', { texto: `${estado.atras}↓ ${estado.frente}↑` })),
-    h('i'), t && p && h('span.t', { texto: `Lin ${p.lineNumber}, Col ${p.column}` }), a && t && a.codificacao !== 'UTF-8' && h('span.t.so-largo', { texto: a.codificacao }), t && h('span.t.so-largo', { texto: nomeLingua(t.getLanguageId()) }), atual && h('span.t', { texto: editando ? 'Editando' : 'Leitura' }),
+    h('i'), t && p && h('span.t', { texto: `Lin ${p.lineNumber}, Col ${p.column}` }), a && t && a.codificacao !== 'UTF-8' && h('span.t.so-largo', { texto: a.codificacao }), t && h('span.t.so-largo', { texto: nomeLingua(t.getLanguageId()) }), atual && h('span.t', { texto: atual.tipo === 'nota' ? (op.notaTravada ? 'Só leitura' : 'Toque para editar') : editando ? 'Editando' : 'Leitura' }),
   ].filter(Boolean) as Node[]);
+}
+
+function montarBarraNota() {
+  const b = (i: string, n: string, f: () => void) => h('button', { 'aria-label': n, title: n, onpointerdown: (x: Event) => x.preventDefault(), onmousedown: (x: Event) => x.preventDefault(), onclick: f }, icone(i));
+  const f = (x: Parameters<Nota['formatar']>[0]) => () => folha?.nota.formatar(x);
+  $barraNota.replaceChildren(b('text-size', 'Título', f('titulo')), b('bold', 'Negrito', f('negrito')), b('italic', 'Itálico', f('italico')), b('code', 'Código', f('codigo')), b('list-unordered', 'Lista', f('lista')), b('checklist', 'Tarefa', f('tarefa')),
+    b('check', 'Concluir', () => { (document.activeElement as HTMLElement)?.blur(); folha?.nota.terminar(); }));
+  $doc.addEventListener('click', e => { const u = folha?.nota.el; if (u && (e.target === $doc || e.target === u) && e.clientY > (u.lastElementChild?.getBoundingClientRect().bottom ?? 0)) folha!.nota.noFim(); });
 }
 
 function montarTeclas() {
@@ -891,7 +903,7 @@ function ajustes() {
     h('div.opcao', {}, h('span', { texto: 'Tamanho da letra' }), botao('remove', 'Menor', letra(-1)), n, botao('add', 'Maior', letra(1))),
     chave('quebra', 'Quebrar linhas longas'), chave('autoria', 'Autor no fim da linha'), chave('minimapa', 'Miniatura do código'),
     git && h('button.opcao', { estilo: 'width:100%;text-align:left', onclick: () => quemSou(true) }, h('span', { texto: 'Assinatura dos commits' }), icone('chevron-right')),
-    h('button.opcao', { estilo: 'width:100%;text-align:left', onclick: () => { while (fecharJanela()); inicio(); } }, h('span', { texto: 'Trocar de projeto' }), icone('chevron-right')))]);
+    h('button.opcao', { estilo: 'width:100%;text-align:left', onclick: () => { while (fecharJanela()); inicio(); } }, h('span', { texto: 'Trocar de projeto' }), icone('chevron-right')), h('p', { estilo: 'padding-top:12px;font-size:12px', texto: 'Traço ' + VERSAO }))]);
 }
 function tamanho(n: number) { op.letra = Math.max(9, Math.min(32, Math.round(n))); ed.updateOptions({ fontSize: op.letra }); dif.updateOptions({ fontSize: op.letra }); guardarOpcoes(); }
 
@@ -1054,7 +1066,7 @@ document.addEventListener('keydown', e => {
   pintar(tema);
   Object.assign(op, lembrar('opcoes') || {});
   await Promise.all([prepararLinguagens(temas), document.fonts.load('15px Traco')]);
-  vestir(tema); opcoesTs(); montar();
+  vestir(tema); opcoesTs(); montar(); montarBarraNota();
   if (!lembrar('cores')) await escolherCores(true);
   const p = lembrar('projeto');
   if (p && (!window.Android || aparelho('permissao') === 'ok')) await abrirProjeto(p); else await inicio();
